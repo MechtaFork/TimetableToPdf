@@ -89,8 +89,8 @@ git remote get-url github >/dev/null 2>&1 || git remote add github "https://gith
 
 git branch -f github-main main
 FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --env-filter "
-  if [ \"\$GIT_AUTHOR_EMAIL\" = '$PRIVATE_EMAIL' ]; then export GIT_AUTHOR_EMAIL='$PUBLIC_EMAIL'; fi
-  if [ \"\$GIT_COMMITTER_EMAIL\" = '$PRIVATE_EMAIL' ]; then export GIT_COMMITTER_EMAIL='$PUBLIC_EMAIL'; fi
+  if [ \"\$GIT_AUTHOR_EMAIL\" = '$PRIVATE_EMAIL' ]; then export GIT_AUTHOR_EMAIL='$PUBLIC_EMAIL' GIT_AUTHOR_NAME=MechtaFork; fi
+  if [ \"\$GIT_COMMITTER_EMAIL\" = '$PRIVATE_EMAIL' ]; then export GIT_COMMITTER_EMAIL='$PUBLIC_EMAIL' GIT_COMMITTER_NAME=MechtaFork; fi
 " --msg-filter "sed -E -f '$PATH_SED'" github-main >/dev/null 2>&1
 git update-ref -d refs/original/refs/heads/github-main 2>/dev/null || true
 
