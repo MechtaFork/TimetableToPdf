@@ -114,3 +114,17 @@ def test_users_word_stays_open_and_file_open_there(docs):
         assert user_doc.Name == os.path.basename(docs[0])
     finally:
         user_word.Quit(0)
+
+
+def test_macros_of_the_file_do_not_run(tmp_path, monkeypatch):
+    """Настоящий Word и свой файл с безвредным макросом (пишет метку рядом): конвертируется, макрос молчит.
+    Вторая половина - сторож самого теста: с разрешёнными макросами тот же файл метку пишет."""
+    from macro_file import write_docm
+    path, mark = tmp_path / "macro.docm", tmp_path / "mark.txt"
+    write_docm(path, mark)
+    src = call_with_timeout(lambda: core.load_source(str(path)))
+    assert "WORDMARKER" in src[0].get_text()
+    assert not mark.exists()
+    monkeypatch.setattr(core, "MACROS_FORBIDDEN", 1)
+    call_with_timeout(lambda: core.load_source(str(path)))
+    assert mark.exists()
