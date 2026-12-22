@@ -15,6 +15,7 @@ ROTATIONS = (0, 90, 270)
 WORD_EXTS = (".docx", ".docm", ".doc", ".rtf", ".odt")
 SOURCE_EXTS = (".pdf",) + WORD_EXTS
 WD_EXPORT_PDF = 17
+MACROS_FORBIDDEN = 3  # msoAutomationSecurityForceDisable
 # A dummy password makes Word fail fast on protected files instead of showing a hidden prompt and hanging
 NO_PASSWORD = "#no-password#"
 
@@ -68,6 +69,8 @@ def word_to_pdf_bytes(path):
     try:
         # DispatchEx starts a separate Word process, so Quit() never closes the user's open documents
         word = win32com.client.DispatchEx("Word.Application")
+        # До Open: при программном открытии Word по умолчанию молча разрешает все макросы файла
+        word.AutomationSecurity = MACROS_FORBIDDEN
         word.Visible = False
         word.DisplayAlerts = 0
         doc = word.Documents.Open(
