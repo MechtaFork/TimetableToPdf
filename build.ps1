@@ -10,11 +10,11 @@ $root = $PSScriptRoot
 $py = "$root\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) {
     Write-Host "Creating .venv" -ForegroundColor Cyan
-    py -3 -m venv "$root\.venv"
+    py -3.13 -m venv "$root\.venv"
     if ($LASTEXITCODE) { python -m venv "$root\.venv" }
     if ($LASTEXITCODE) { throw "venv failed" }
 }
-& $py -m pip install --disable-pip-version-check -q -r "$root\requirements-dev.txt"
+& $py -m pip install --disable-pip-version-check -q -r "$root\requirements-dev.txt" -c "$root\constraints.txt"
 if ($LASTEXITCODE) { throw "pip install failed" }
 
 $version = (& $py -c "import raspisanie_core as c; print(c.__version__)").Trim()
@@ -63,6 +63,7 @@ if (-not $iscc) { throw "Inno Setup 6 (ISCC.exe) not found: winget install JRSof
 if ($LASTEXITCODE) { throw "Inno Setup failed" }
 
 $size = (Get-ChildItem "$root\dist\RaspisaniePrint" -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+if ($size -gt 125) { throw ("App folder is {0:N0} MB, 2.1.0 was 105: a dependency brought something extra" -f $size) }
 Write-Host ("App folder: {0:N1} MB" -f $size)
 Get-ChildItem dist -File | Where-Object { $_.Name -like "*$version*" } |
     Select-Object Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }

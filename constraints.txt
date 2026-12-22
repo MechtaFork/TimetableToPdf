@@ -1,0 +1,5 @@
+# What the released builds are made with. Newer pymupdf (2.3) brings neural networks for page layout along:
+# the program does not use them, and the installer grew from 36 to 75 MB (22.12.2026).
+pymupdf==1.28.2
+PySide6-Essentials==6.11.2
+shiboken6==6.11.2
