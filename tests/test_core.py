@@ -86,6 +86,27 @@ def test_source_with_own_rotation_still_fits():
         assert a == pytest.approx(b, abs=0.5)
 
 
+@pytest.mark.parametrize("rotation", [0, 90])
+def test_printable_correction_survives_preview_and_export(rotation):
+    src = make_src(sizes=(A4_LANDSCAPE, A4_LANDSCAPE))
+    page = src[1]
+    page.add_freetext_annot((50, 70, 200, 100), "ROOM 204").set_flags(fitz.PDF_ANNOT_IS_PRINT)
+    page.add_freetext_annot((50, 110, 200, 140), "DRAFT").set_flags(0)
+    page.add_freetext_annot((50, 150, 200, 180), "HIDDEN").set_flags(
+        fitz.PDF_ANNOT_IS_PRINT | fitz.PDF_ANNOT_IS_HIDDEN
+    )
+    page.set_rotation(rotation)
+    for _ in range(2):
+        with build(src, page_index=1) as out:
+            text = out[0].get_text()
+            assert "PAGE2" in text and "PAGE1" not in text
+            assert text.count("ROOM 204") == 1
+            assert "DRAFT" not in text and "HIDDEN" not in text
+            assert out[0].first_annot is None
+    assert src[1].rotation == rotation
+    assert len(list(src[1].annots())) == 3
+
+
 def test_blank_page_works():
     src = fitz.open()
     src.new_page(width=842, height=595)
