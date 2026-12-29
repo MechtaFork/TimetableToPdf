@@ -2,6 +2,7 @@ import math
 import os
 import shutil
 import tempfile
+from contextlib import nullcontext
 
 import pymupdf as fitz
 
@@ -128,25 +129,36 @@ def load_source(path):
     return src
 
 
+def bake_print_annotations(doc):
+    # show_pdf_page skips annotations. Flatten only marks meant for paper on this one-page copy.
+    page = doc[0]
+    hidden = fitz.PDF_ANNOT_IS_HIDDEN | fitz.PDF_ANNOT_IS_INVISIBLE
+    skip = [a.xref for a in page.annots() if a.flags & hidden or not a.flags & fitz.PDF_ANNOT_IS_PRINT]
+    for xref in skip:
+        page.delete_annot(page.load_annot(xref))
+    doc.bake(widgets=False)
+
+
 def build_print_doc(src, scale=DEFAULT_SCALE, rotate=DEFAULT_ROTATE, page_index=0):
     check_options(scale, rotate)
     check_page(src, page_index)
 
-    flat = None
-    if src[page_index].rotation:
-        # show_pdf_page fits by the rotated size but draws unrotated content, so bake /Rotate into our angle
-        flat = fitz.open()
-        flat.insert_pdf(src, from_page=page_index, to_page=page_index)
-        rotate = (rotate - flat[0].rotation) % 360
-        flat[0].set_rotation(0)
-        src, page_index = flat, 0
+    source = src[page_index]
+    annotated = source.first_annot is not None
+    with fitz.open() if source.rotation or annotated else nullcontext() as flat:
+        if flat is not None:
+            flat.insert_pdf(src, from_page=page_index, to_page=page_index, links=False)
+            if annotated:
+                bake_print_annotations(flat)
+            # show_pdf_page fits by the rotated size but draws unrotated content, so bake /Rotate into our angle
+            rotate = (rotate - source.rotation) % 360
+            flat[0].set_rotation(0)
+            src, page_index = flat, 0
 
-    out = fitz.open()
-    page = out.new_page(width=PORTRAIT_W, height=PORTRAIT_H)
-    target_h = PORTRAIT_H * scale
-    page.show_pdf_page(fitz.Rect(0, 0, PORTRAIT_W, target_h), src, page_index, rotate=rotate)
-    if flat is not None:
-        flat.close()
+        out = fitz.open()
+        page = out.new_page(width=PORTRAIT_W, height=PORTRAIT_H)
+        target_h = PORTRAIT_H * scale
+        page.show_pdf_page(fitz.Rect(0, 0, PORTRAIT_W, target_h), src, page_index, rotate=rotate)
 
     if scale < 0.999:
         page.draw_line(
